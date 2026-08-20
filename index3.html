@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JS Master Trainer</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0a0a0a 0%, #2a0845 50%, #b11d73 100%);
+      color: #fff;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    h2 { margin-bottom: 20px; text-align: center; }
+
+    /* Панель добавления новых слов */
+    .control-panel {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 400px;
+      margin-bottom: 20px;
+    }
+
+    .control-panel input {
+      flex-grow: 1;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #fff;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .control-panel input:focus { border-color: #6441A5; }
+
+    .action-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: white;
+      font-size: 1.5em;
+      width: 40px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .action-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    .action-btn:active { transform: scale(0.9); }
+
+    /* Панель с кнопками-переключателями */
+    .btn-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 30px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .task-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9em;
+      transition: 0.3s;
+    }
+
+    .task-btn.active {
+      background: rgba(255, 101, 189, 0.3);
+      border-color: #ff65bd;
+      box-shadow: 0 0 10px rgba(255, 101, 189, 0.5);
+    }
+
+    #target {
+      font-weight: bold;
+      font-size: 1.2em;
+      color: #ffe6ff;
+      margin: 10px 0 20px 0;
+      text-shadow: 0 0 5px #ff65bd;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 15px;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 350px;
+      word-break: break-all;
+    }
+
+    .main-input {
+      padding: 12px;
+      width: 100%;
+      max-width: 350px;
+      font-size: 1.1em;
+      background: rgba(0, 0, 0, 0.5);
+      border: 2px solid #6441A5;
+      color: #fff;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .main-input:focus { border-color: #ff65bd; }
+    #status { margin-top: 20px; font-size: 1.2em; text-align: center; }
+    .success { color: #4ade80; text-shadow: 0 0 5px #4ade80; }
+    .error { color: #f87171; text-shadow: 0 0 5px #f87171; }
+  </style>
+</head>
+<body>
+
+  <h2>DOM Тренажер</h2>
+
+  <!-- Панель управления массивом (+ и -) -->
+  <div class="control-panel">
+    <input type="text" id="newTaskInput" placeholder="Добавь фразу или код...">
+    <button id="addBtn" class="action-btn">+</button>
+    <button id="removeBtn" class="action-btn">-</button>
+  </div>
+
+  <!-- Панель для динамических кнопок (изначально пустая) -->
+  <div class="btn-panel" id="btnPanel"></div>
+
+  <!-- Блок с заданием и поле ввода -->
+  <div id="target"></div>
+  <input type="text" id="mainInput" class="main-input" placeholder="Печатай код..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+  <div id="status">Успешно: 0/10</div>
+
+<script>
+  // 1. Наша "База данных" - массив с командами
+  let tasks = [
+    "document.querySelector('');",
+    "element.classList.toggle('');",
+    "console.log('');"
+  ];
+
+  // 2. Находим элементы интерфейса
+  const btnPanel = document.getElementById('btnPanel');
+  const targetDisplay = document.getElementById('target');
+  const mainInput = document.getElementById('mainInput');
+  const statusDisplay = document.getElementById('status');
+  
+  const newTaskInput = document.getElementById('newTaskInput');
+  const addBtn = document.getElementById('addBtn');
+  const removeBtn = document.getElementById('removeBtn');
+
+  // Текущее состояние
+  let currentTargetIndex = 0; // По умолчанию выбрана первая кнопка
+  let successes = 0;
+
+  // --- ИНЖЕНЕРНАЯ МАГИЯ: Функция отрисовки интерфейса ---
+  // Каждый раз, когда массив меняется, мы заново рисуем кнопки
+  function renderButtons() {
+    btnPanel.innerHTML = ''; // Очищаем старые кнопки
+    
+    // Если массив пустой, защищаем код от ошибки (Ранний возврат)
+    if (tasks.length === 0) {
+      targetDisplay.textContent = "Массив пуст! Добавь задание.";
+      return;
+    }
+
+    // Если индекс после удаления вышел за пределы, возвращаем на последний элемент
+    if (currentTargetIndex >= tasks.length) currentTargetIndex = tasks.length - 1;
+
+    tasks.forEach((task, index) => {
+      const btn = document.createElement('button');
+      btn.className = 'task-btn';
+      // Если это выбранная кнопка - подсвечиваем её
+      if (index === currentTargetIndex) btn.classList.add('active');
+      
+      // Название на кнопке: если код длинный, обрезаем его для красоты
+      btn.textContent = task.length > 15 ? task.substring(0, 15) + '...' : task;
+      
+      // Привязываем индекс к кнопке, чтобы знать, на какую нажали
+      btn.dataset.index = index;
+      
+      btnPanel.appendChild(btn);
+    });
+
+    // Обновляем текст задания на экране
+    targetDisplay.textContent = tasks[currentTargetIndex];
+  }
+
+  // --- ЛОГИКА КНОПОК ПЛЮС И МИНУС ---
+  addBtn.addEventListener('click', function() {
+    const newVal = newTaskInput.value.trim();
+    if (newVal !== "") {
+      tasks.push(newVal);         // Добавляем в конец массива
+      newTaskInput.value = "";    // Очищаем поле ввода
+      renderButtons();            // Перерисовываем интерфейс
+    }
+  });
+
+  removeBtn.addEventListener('click', function() {
+    if (tasks.length > 0) {
+      tasks.pop();                // Удаляем последний элемент
+      renderButtons();            // Перерисовываем интерфейс
+      resetProgress();            // Сбрасываем счетчик печати
+    }
+  });
+
+  // --- ПРОДВИНУТЫЙ JS: Делегирование событий ---
+  // Мы вешаем клик не на каждую созданную кнопку, а на их родителя (btnPanel).
+  // Родитель сам разберется, по какой кнопке кликнули внутри него.
+  btnPanel.addEventListener('click', function(e) {
+    if (e.target.classList.contains('task-btn')) {
+      currentTargetIndex = parseInt(e.target.dataset.index); // Меняем цель
+      renderButtons(); // Перерисовываем, чтобы перекинуть класс active
+      resetProgress();
+    }
+  });
+
+  // --- ЛОГИКА ТРЕНАЖЕРА (ПЕЧАТЬ) ---
+  mainInput.addEventListener('input', function() {
+    const currentTarget = tasks[currentTargetIndex];
+    
+    // Защита от печати, если массив пуст
+    if (!currentTarget) return;
+
+    if (mainInput.value === currentTarget) {
+      successes++;
+      mainInput.value = ""; 
+      
+      if (successes >= 10) {
+        statusDisplay.innerHTML = `<span class="success">Идеально! 10 из 10! 🎉</span>`;
+        successes = 0;
+      } else {
+        statusDisplay.innerHTML = `Успешно: ${successes}/10`;
+      }
+    } 
+    else if (!currentTarget.startsWith(mainInput.value)) {
+      statusDisplay.innerHTML = `<span class="error">Ошибка! Счетчик сброшен.</span>`;
+      successes = 0;
+      mainInput.value = ""; 
+    }
+  });
+
+  function resetProgress() {
+    successes = 0;
+    mainInput.value = "";
+    statusDisplay.innerHTML = `Успешно: 0/10`;
+  }
+
+  // Запускаем отрисовку при первой загрузке страницы
+  renderButtons();
+
+</script>
+</body>
+</html> 
