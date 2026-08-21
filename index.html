@@ -18,6 +18,11 @@
       box-sizing: border-box;
     }
 
+/* Добавь это куда-нибудь в стили, например, под правилами для body */
+body.theme-blue {
+  background: linear-gradient(135deg, #0a0a0a 0%, #12092a 50%, #1d4ed8 100%);
+}
+
     h2 { margin-bottom: 20px; text-align: center; }
 
     /* Панель добавления новых слов */
@@ -118,7 +123,16 @@
 </head>
 <body>
 
-  <h2>DOM Тренажер</h2>
+  <div class="control-panel">
+  <input type="text" id="newTaskInput" placeholder="Добавь фразу или код...">
+  <button id="addBtn" class="action-btn">+</button>
+  <button id="removeBtn" class="action-btn">-</button>
+  
+  <!-- НАША НОВАЯ КНОПКА -->
+  <button id="themeBtn" class="action-btn" style="width: 40px;" title="Сменить тему">🎨</button>
+</div>
+
+  <h2>Тренажер</h2>
 
   <!-- Панель управления массивом (+ и -) -->
   <div class="control-panel">
@@ -136,6 +150,16 @@
   <div id="status">Успешно: 0/10</div>
 
 <script>
+// 1. Находим нашу кнопку по ID (добавь к остальным переменным в начале)
+const themeBtn = document.getElementById('themeBtn');
+
+// 2. Вешаем слушатель клика
+themeBtn.addEventListener('click', function() {
+  // Обращаемся напрямую к тегу body и переключаем на нем класс
+  document.body.classList.toggle('theme-blue');
+});
+
+
   // 1. Наша "База данных" - массив с командами
   let tasks = [
     "document.querySelector('');",
