@@ -16,6 +16,7 @@
       align-items: center;
       padding: 20px;
       box-sizing: border-box;
+      transition: background 0.3s ease;
     }
 
     /* Класс для "мужской" темы */
@@ -55,6 +56,9 @@
       border-radius: 6px;
       cursor: pointer;
       transition: 0.2s;
+      display: flex;
+      justify-content: center;
+      align-items: center;
     }
 
     .action-btn:hover { background: rgba(255, 255, 255, 0.2); }
@@ -69,6 +73,13 @@
       margin-bottom: 30px;
       width: 100%;
       max-width: 400px;
+      
+      /* ИНЖЕНЕРНАЯ ХИТРОСТЬ: Чтобы 16 кнопок не сломали экран на телефоне */
+      max-height: 120px; 
+      overflow-y: auto; 
+      padding: 5px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
     }
 
     .task-btn {
@@ -90,7 +101,7 @@
 
     #target {
       font-weight: bold;
-      font-size: 1.2em;
+      font-size: 1.1em;
       color: #ffe6ff;
       margin: 10px 0 20px 0;
       text-shadow: 0 0 5px #ff65bd;
@@ -116,6 +127,23 @@
     }
 
     .main-input:focus { border-color: #ff65bd; }
+
+    /* НОВЫЙ БЛОК: Описание под инпутом */
+    #descriptionBox {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(0, 0, 0, 0.4);
+      border-left: 4px solid #ff65bd;
+      color: #cbd5e1;
+      font-style: italic;
+      font-size: 0.95em;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 350px;
+      text-align: center;
+      line-height: 1.4;
+    }
+
     #status { margin-top: 20px; font-size: 1.2em; text-align: center; }
     .success { color: #4ade80; text-shadow: 0 0 5px #4ade80; }
     .error { color: #f87171; text-shadow: 0 0 5px #f87171; }
@@ -125,20 +153,27 @@
 
   <h2>DOM Тренажер</h2>
 
-  <!-- ЕДИНСТВЕННАЯ панель управления с инпутом и тремя кнопками -->
+  <!-- ЕДИНСТВЕННАЯ панель управления -->
   <div class="control-panel">
     <input type="text" id="newTaskInput" placeholder="Добавь фразу или код...">
-    <button id="addBtn" class="action-btn">+</button>
-    <button id="removeBtn" class="action-btn">-</button>
+    <button id="addBtn" class="action-btn" title="Добавить">+</button>
+    <button id="removeBtn" class="action-btn" title="Удалить">-</button>
     <button id="themeBtn" class="action-btn" style="width: 40px;" title="Сменить тему">🎨</button>
   </div>
 
-  <!-- Панель для динамических кнопок (изначально пустая) -->
+  <!-- Панель для кнопок-заданий -->
   <div class="btn-panel" id="btnPanel"></div>
 
-  <!-- Блок с заданием и поле ввода -->
+  <!-- Блок с заданием -->
   <div id="target"></div>
+  
+  <!-- Поле ввода -->
   <input type="text" id="mainInput" class="main-input" placeholder="Печатай код..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+  
+  <!-- ОПИСАНИЕ (под полем ввода) -->
+  <div id="descriptionBox"></div>
+
+  <!-- Статус -->
   <div id="status">Успешно: 0/10</div>
 
 <script>
@@ -148,16 +183,30 @@
     document.body.classList.toggle('theme-blue');
   });
 
-  // --- БАЗА ДАННЫХ И ЭЛЕМЕНТЫ ТРЕНАЖЕРА ---
+  // --- БАЗА ДАННЫХ (Теперь каждый элемент это объект {code: ..., desc: ...}) ---
   let tasks = [
-    "document.querySelector('');",
-    "element.classList.toggle('');",
-    "console.log('');"
+    { code: "document.querySelector('.class');", desc: "Ищет и берет в работу ПЕРВЫЙ элемент на странице, подходящий под запрос (класс, тег или id)." },
+    { code: "document.querySelectorAll('.class');", desc: "Находит ВСЕ элементы с таким селектором и собирает их в список, по которому потом можно пройтись циклом." },
+    { code: "document.getElementById('id-name');", desc: "Ищет элемент по его уникальному ID (символ # внутри скобок писать не нужно)." },
+    { code: "element.classList.add('active');", desc: "Добавляет класс элементу (точку перед именем класса писать не нужно)." },
+    { code: "element.classList.remove('active');", desc: "Безвозвратно удаляет класс у элемента." },
+    { code: "element.classList.toggle('active');", desc: "Переключатель: добавляет класс, если его нет, и убирает, если он уже висит." },
+    { code: "element.classList.contains('active');", desc: "Проверяет, есть ли такой класс на элементе (возвращает true или false)." },
+    { code: "element.style.backgroundColor = 'red';", desc: "Меняет CSS-стиль напрямую. Важно: свойства, которые в CSS пишутся через дефис, в JS пишутся слитно (camelCase)." },
+    { code: "element.textContent = 'Новый текст';", desc: "Полностью заменяет текст внутри тега. Это самый безопасный способ вывода данных." },
+    { code: "element.innerHTML = '<span>Текст</span>';", desc: "Заменяет содержимое тега, позволяя встраивать внутрь новые HTML-элементы." },
+    { code: "element.setAttribute('disabled', 'true');", desc: "Добавляет тегу атрибут (например, можно сделать кнопку неактивной)." },
+    { code: "element.removeAttribute('disabled');", desc: "Снимает атрибут с тега." },
+    { code: "element.addEventListener('click', function() {...});", desc: "Вешает слушатель. Ждет клика по элементу, чтобы запустить код внутри функции." },
+    { code: "element.addEventListener('input', function() {...});", desc: "Отслеживает ввод. Срабатывает каждый раз, когда пользователь печатает новый символ в поле ввода." },
+    { code: "element.style.Свойство CSS = 'значение СSS';", desc: "Прямые манипуляции со стилями. Вместо 'Свойство CSS' пишем нужное свойство." },
+    { code: "window.getComputedStyle(element).color;", desc: "Своеобразный мультиметр. Узнает, какой стиль у элемента сейчас (даже если он задан в CSS-файле)." }
   ];
 
   const btnPanel = document.getElementById('btnPanel');
   const targetDisplay = document.getElementById('target');
   const mainInput = document.getElementById('mainInput');
+  const descriptionBox = document.getElementById('descriptionBox');
   const statusDisplay = document.getElementById('status');
   
   const newTaskInput = document.getElementById('newTaskInput');
@@ -167,15 +216,18 @@
   let currentTargetIndex = 0; 
   let successes = 0;
 
-  // --- ФУНКЦИЯ ОТРИСОВКИ КНОПОК ---
+  // --- ФУНКЦИЯ ОТРИСОВКИ ---
   function renderButtons() {
     btnPanel.innerHTML = ''; 
     
     if (tasks.length === 0) {
-      targetDisplay.textContent = "Массив пуст! Добавь задание.";
+      targetDisplay.textContent = "Массив пуст!";
+      descriptionBox.textContent = "";
+      mainInput.disabled = true;
       return;
     }
 
+    mainInput.disabled = false;
     if (currentTargetIndex >= tasks.length) currentTargetIndex = tasks.length - 1;
 
     tasks.forEach((task, index) => {
@@ -183,22 +235,28 @@
       btn.className = 'task-btn';
       if (index === currentTargetIndex) btn.classList.add('active');
       
-      btn.textContent = task.length > 15 ? task.substring(0, 15) + '...' : task;
+      // Обрезаем длинный код для красивой кнопки
+      btn.textContent = task.code.length > 15 ? task.code.substring(0, 15) + '...' : task.code;
       btn.dataset.index = index;
       
       btnPanel.appendChild(btn);
     });
 
-    targetDisplay.textContent = tasks[currentTargetIndex];
+    // Выводим код и описание на экран
+    targetDisplay.textContent = tasks[currentTargetIndex].code;
+    descriptionBox.textContent = tasks[currentTargetIndex].desc;
   }
 
   // --- ЛОГИКА ДОБАВЛЕНИЯ/УДАЛЕНИЯ ЗАДАНИЙ ---
   addBtn.addEventListener('click', function() {
     const newVal = newTaskInput.value.trim();
     if (newVal !== "") {
-      tasks.push(newVal);         
+      // Добавляем новое задание как объект
+      tasks.push({ code: newVal, desc: "Моё добавленное задание" });         
       newTaskInput.value = "";    
+      currentTargetIndex = tasks.length - 1; // Сразу выбираем новую кнопку
       renderButtons();            
+      resetProgress();
     }
   });
 
@@ -210,19 +268,22 @@
     }
   });
 
+  // Клик по кнопке-заданию
   btnPanel.addEventListener('click', function(e) {
     if (e.target.classList.contains('task-btn')) {
       currentTargetIndex = parseInt(e.target.dataset.index); 
       renderButtons(); 
       resetProgress();
+      mainInput.focus(); // Сразу ставим курсор в поле ввода для удобства
     }
   });
 
   // --- ЛОГИКА ТРЕНАЖЕРА (ПЕЧАТЬ) ---
   mainInput.addEventListener('input', function() {
-    const currentTarget = tasks[currentTargetIndex];
-    
-    if (!currentTarget) return;
+    if (tasks.length === 0) return;
+
+    // Берем текущий код из объекта
+    const currentTarget = tasks[currentTargetIndex].code;
 
     if (mainInput.value === currentTarget) {
       successes++;
