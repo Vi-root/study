@@ -18,10 +18,10 @@
       box-sizing: border-box;
     }
 
-/* Добавь это куда-нибудь в стили, например, под правилами для body */
-body.theme-blue {
-  background: linear-gradient(135deg, #0a0a0a 0%, #12092a 50%, #1d4ed8 100%);
-}
+    /* Класс для "мужской" темы */
+    body.theme-blue {
+      background: linear-gradient(135deg, #0a0a0a 0%, #12092a 50%, #1d4ed8 100%);
+    }
 
     h2 { margin-bottom: 20px; text-align: center; }
 
@@ -123,22 +123,14 @@ body.theme-blue {
 </head>
 <body>
 
-  <div class="control-panel">
-  <input type="text" id="newTaskInput" placeholder="Добавь фразу или код...">
-  <button id="addBtn" class="action-btn">+</button>
-  <button id="removeBtn" class="action-btn">-</button>
-  
-  <!-- НАША НОВАЯ КНОПКА -->
-  <button id="themeBtn" class="action-btn" style="width: 40px;" title="Сменить тему">🎨</button>
-</div>
+  <h2>DOM Тренажер</h2>
 
-  <h2>Тренажер</h2>
-
-  <!-- Панель управления массивом (+ и -) -->
+  <!-- ЕДИНСТВЕННАЯ панель управления с инпутом и тремя кнопками -->
   <div class="control-panel">
     <input type="text" id="newTaskInput" placeholder="Добавь фразу или код...">
     <button id="addBtn" class="action-btn">+</button>
     <button id="removeBtn" class="action-btn">-</button>
+    <button id="themeBtn" class="action-btn" style="width: 40px;" title="Сменить тему">🎨</button>
   </div>
 
   <!-- Панель для динамических кнопок (изначально пустая) -->
@@ -150,24 +142,19 @@ body.theme-blue {
   <div id="status">Успешно: 0/10</div>
 
 <script>
-// 1. Находим нашу кнопку по ID (добавь к остальным переменным в начале)
-const themeBtn = document.getElementById('themeBtn');
+  // --- ЛОГИКА СМЕНЫ ТЕМЫ ---
+  const themeBtn = document.getElementById('themeBtn');
+  themeBtn.addEventListener('click', function() {
+    document.body.classList.toggle('theme-blue');
+  });
 
-// 2. Вешаем слушатель клика
-themeBtn.addEventListener('click', function() {
-  // Обращаемся напрямую к тегу body и переключаем на нем класс
-  document.body.classList.toggle('theme-blue');
-});
-
-
-  // 1. Наша "База данных" - массив с командами
+  // --- БАЗА ДАННЫХ И ЭЛЕМЕНТЫ ТРЕНАЖЕРА ---
   let tasks = [
     "document.querySelector('');",
     "element.classList.toggle('');",
     "console.log('');"
   ];
 
-  // 2. Находим элементы интерфейса
   const btnPanel = document.getElementById('btnPanel');
   const targetDisplay = document.getElementById('target');
   const mainInput = document.getElementById('mainInput');
@@ -177,68 +164,56 @@ themeBtn.addEventListener('click', function() {
   const addBtn = document.getElementById('addBtn');
   const removeBtn = document.getElementById('removeBtn');
 
-  // Текущее состояние
-  let currentTargetIndex = 0; // По умолчанию выбрана первая кнопка
+  let currentTargetIndex = 0; 
   let successes = 0;
 
-  // --- ИНЖЕНЕРНАЯ МАГИЯ: Функция отрисовки интерфейса ---
-  // Каждый раз, когда массив меняется, мы заново рисуем кнопки
+  // --- ФУНКЦИЯ ОТРИСОВКИ КНОПОК ---
   function renderButtons() {
-    btnPanel.innerHTML = ''; // Очищаем старые кнопки
+    btnPanel.innerHTML = ''; 
     
-    // Если массив пустой, защищаем код от ошибки (Ранний возврат)
     if (tasks.length === 0) {
       targetDisplay.textContent = "Массив пуст! Добавь задание.";
       return;
     }
 
-    // Если индекс после удаления вышел за пределы, возвращаем на последний элемент
     if (currentTargetIndex >= tasks.length) currentTargetIndex = tasks.length - 1;
 
     tasks.forEach((task, index) => {
       const btn = document.createElement('button');
       btn.className = 'task-btn';
-      // Если это выбранная кнопка - подсвечиваем её
       if (index === currentTargetIndex) btn.classList.add('active');
       
-      // Название на кнопке: если код длинный, обрезаем его для красоты
       btn.textContent = task.length > 15 ? task.substring(0, 15) + '...' : task;
-      
-      // Привязываем индекс к кнопке, чтобы знать, на какую нажали
       btn.dataset.index = index;
       
       btnPanel.appendChild(btn);
     });
 
-    // Обновляем текст задания на экране
     targetDisplay.textContent = tasks[currentTargetIndex];
   }
 
-  // --- ЛОГИКА КНОПОК ПЛЮС И МИНУС ---
+  // --- ЛОГИКА ДОБАВЛЕНИЯ/УДАЛЕНИЯ ЗАДАНИЙ ---
   addBtn.addEventListener('click', function() {
     const newVal = newTaskInput.value.trim();
     if (newVal !== "") {
-      tasks.push(newVal);         // Добавляем в конец массива
-      newTaskInput.value = "";    // Очищаем поле ввода
-      renderButtons();            // Перерисовываем интерфейс
+      tasks.push(newVal);         
+      newTaskInput.value = "";    
+      renderButtons();            
     }
   });
 
   removeBtn.addEventListener('click', function() {
     if (tasks.length > 0) {
-      tasks.pop();                // Удаляем последний элемент
-      renderButtons();            // Перерисовываем интерфейс
-      resetProgress();            // Сбрасываем счетчик печати
+      tasks.pop();                
+      renderButtons();            
+      resetProgress();            
     }
   });
 
-  // --- ПРОДВИНУТЫЙ JS: Делегирование событий ---
-  // Мы вешаем клик не на каждую созданную кнопку, а на их родителя (btnPanel).
-  // Родитель сам разберется, по какой кнопке кликнули внутри него.
   btnPanel.addEventListener('click', function(e) {
     if (e.target.classList.contains('task-btn')) {
-      currentTargetIndex = parseInt(e.target.dataset.index); // Меняем цель
-      renderButtons(); // Перерисовываем, чтобы перекинуть класс active
+      currentTargetIndex = parseInt(e.target.dataset.index); 
+      renderButtons(); 
       resetProgress();
     }
   });
@@ -247,7 +222,6 @@ themeBtn.addEventListener('click', function() {
   mainInput.addEventListener('input', function() {
     const currentTarget = tasks[currentTargetIndex];
     
-    // Защита от печати, если массив пуст
     if (!currentTarget) return;
 
     if (mainInput.value === currentTarget) {
@@ -279,4 +253,4 @@ themeBtn.addEventListener('click', function() {
 
 </script>
 </body>
-</html> 
+</html>
